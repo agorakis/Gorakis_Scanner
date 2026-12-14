@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="el">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gorakis.gr - Έλεγχος Διαθεσιμότητας</title>
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#2563eb" />
+    <script src="https://tailwindcss.com"></script>
+  </head>
+  <body class="bg-slate-50 text-slate-800 min-h-screen pb-12">
+    <!-- Header -->
+    <header
+      class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm"
+    >
+      <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-lg text-blue-600">Gorakis.gr</span>
+          <span
+            class="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-medium"
+            >Stock App</span
+          >
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-xl mx-auto px-4 pt-6">
+      <!-- Search Box -->
+      <div
+        class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-4"
+      >
+        <!-- 1. Camera Scan Button -->
+        <div>
+          <label
+            for="cameraInput"
+            class="w-full flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold py-3.5 px-4 rounded-xl cursor-pointer transition shadow-sm"
+          >
+            <svg
+              xmlns="http://w3.org"
+              class="h-6 w-6"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+              />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+              />
+            </svg>
+            <span>Σκανάρισμα Ετικέτας (Φωτογραφία)</span>
+          </label>
+          <input
+            id="cameraInput"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            class="hidden"
+          />
+        </div>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-xs text-slate-400 uppercase"
+            >ή αναζήτηση με κωδικό</span
+          >
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <!-- 2. Text Input Search -->
+        <div class="flex gap-2">
+          <input
+            id="textQuery"
+            type="text"
+            placeholder="π.χ. 01811-015 ή 1811..."
+            class="flex-1 border border-slate-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button
+            id="searchBtn"
+            class="bg-slate-800 hover:bg-slate-900 text-white font-medium px-5 py-3 rounded-xl transition"
+          >
+            Αναζήτηση
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div id="loading" class="hidden text-center py-10">
+        <div
+          class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-600 border-t-transparent"
+        ></div>
+        <p id="loadingText" class="mt-3 text-sm text-slate-600 font-medium">
+          Αναζήτηση αποθέματος...
+        </p>
+      </div>
+
+      <!-- Error Message -->
+      <div
+        id="errorBox"
+        class="hidden mt-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm"
+      ></div>
+
+      <!-- Search Term Info -->
+      <div
+        id="searchInfo"
+        class="hidden mt-5 flex items-center justify-between text-sm text-slate-600"
+      >
+        <span
+          >Αποτελέσματα για:
+          <strong
+            id="detectedTerm"
+            class="text-slate-900 bg-slate-200 px-2 py-0.5 rounded"
+          ></strong
+        ></span>
+        <span id="resultsCount" class="text-xs text-slate-500"></span>
+      </div>
+
+      <!-- Results List -->
+      <div id="resultsContainer" class="mt-4 space-y-4"></div>
+    </main>
+
+    <script>
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      }
+
+      const cameraInput = document.getElementById("cameraInput");
+      const textQuery = document.getElementById("textQuery");
+      const searchBtn = document.getElementById("searchBtn");
+      const loading = document.getElementById("loading");
+      const loadingText = document.getElementById("loadingText");
+      const errorBox = document.getElementById("errorBox");
+      const searchInfo = document.getElementById("searchInfo");
+      const detectedTerm = document.getElementById("detectedTerm");
+      const resultsCount = document.getElementById("resultsCount");
+      const resultsContainer = document.getElementById("resultsContainer");
+
+      function compressImage(file) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement("canvas");
+              const MAX_SIZE = 1024;
+              let width = img.width;
+              let height = img.height;
+
+              if (width > height && width > MAX_SIZE) {
+                height *= MAX_SIZE / width;
+                width = MAX_SIZE;
+              } else if (height > MAX_SIZE) {
+                width *= MAX_SIZE / height;
+                height = MAX_SIZE;
+              }
+
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, width, height);
+
+              const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+              resolve(dataUrl.split(",")[1]);
+            };
+            img.src = event.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function performSearch(payload, isImage = false) {
+        errorBox.classList.add("hidden");
+        searchInfo.classList.add("hidden");
+        resultsContainer.innerHTML = "";
+        loadingText.textContent = isImage
+          ? "Ανάγνωση ετικέτας με AI & έλεγχος αποθέματος..."
+          : "Έλεγχος αποθέματος...";
+        loading.classList.remove("hidden");
+
+        try {
+          const response = await fetch("/api/search", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          const data = await response.json();
+          loading.classList.add("hidden");
+
+          if (!response.ok) {
+            errorBox.textContent = data.error || "Κάτι πήγε στραβά.";
+            errorBox.classList.remove("hidden");
+            return;
+          }
+
+          if (data.searchTerm) {
+            detectedTerm.textContent = data.searchTerm;
+            textQuery.value = data.searchTerm;
+            resultsCount.textContent = `${data.products.length} προϊόντα`;
+            searchInfo.classList.remove("hidden");
+          }
+
+          if (data.products.length === 0) {
+            resultsContainer.innerHTML = `
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-500">
+              Δεν βρέθηκαν προϊόντα για τον κωδικό <strong>${data.searchTerm}</strong>.
+            </div>`;
+            return;
+          }
+
+          renderProducts(data.products);
+        } catch (err) {
+          loading.classList.add("hidden");
+          errorBox.textContent = "Σφάλμα σύνδεσης. Ελέγξτε το internet σας.";
+          errorBox.classList.remove("hidden");
+        }
+      }
+
+      function renderProducts(products) {
+        resultsContainer.innerHTML = products
+          .map((p) => {
+            const hasSale =
+              p.sale_price &&
+              parseFloat(p.sale_price) > 0 &&
+              parseFloat(p.sale_price) < parseFloat(p.regular_price);
+            const priceHtml = hasSale
+              ? `<div class="flex items-baseline gap-2 mt-1">
+               <span class="text-lg font-bold text-red-600">${p.sale_price} €</span>
+               <span class="text-sm text-slate-400 line-through">${p.regular_price} €</span>
+             </div>`
+              : `<div class="mt-1 text-lg font-bold text-slate-900">${p.price || p.regular_price} €</div>`;
+
+            const sizesHtml =
+              p.available_sizes.length > 0
+                ? `<div class="mt-3 flex flex-wrap gap-2">
+               ${p.available_sizes
+                 .map(
+                   (s) => `
+                 <span class="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-2.5 py-1.5 rounded-lg">
+                   <span>${s.size}</span>
+                   <span class="bg-emerald-600 text-white px-1.5 py-0.5 rounded text-[11px]">${s.quantity} τεμ.</span>
+                 </span>
+               `,
+                 )
+                 .join("")}
+             </div>`
+                : `<div class="mt-3">
+               <span class="inline-block bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-2.5 py-1 rounded-lg">
+                 Εξαντλημένο
+               </span>
+             </div>`;
+
+            return `
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex gap-4">
+            <img src="${p.image}" alt="${p.name}" class="w-24 h-24 object-cover rounded-xl border border-slate-100 flex-shrink-0" />
+            <div class="flex-1 min-w-0">
+              <a href="${p.permalink}" target="_blank" rel="noopener noreferrer" class="font-semibold text-slate-900 hover:text-blue-600 leading-snug block">
+                ${p.name}
+              </a>
+              ${priceHtml}
+              ${sizesHtml}
+              <div class="mt-3 pt-2 border-t border-slate-100">
+                <a href="${p.permalink}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800">
+                  <span>Δες το στο site</span>
+                  <svg xmlns="http://w3.org" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                </a>
+              </div>
+            </div>
+          </div>
+        `;
+          })
+          .join("");
+      }
+
+      searchBtn.addEventListener("click", () => {
+        const q = textQuery.value.trim();
+        if (q) performSearch({ query: q }, false);
+      });
+
+      textQuery.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") {
+          const q = textQuery.value.trim();
+          if (q) performSearch({ query: q }, false);
+        }
+      });
+
+      cameraInput.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const base64 = await compressImage(file);
+        performSearch({ imageBase64: base64, mimeType: "image/jpeg" }, true);
+        cameraInput.value = "";
+      });
+    </script>
+  </body>
+</html>
