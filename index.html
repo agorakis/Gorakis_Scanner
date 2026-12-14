@@ -4,36 +4,288 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Gorakis.gr - Έλεγχος Διαθεσιμότητας</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#2563eb" />
-    <script src="https://tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      body {
+        background:
+          radial-gradient(ellipse at 50% -18rem, #dbeafe 0, transparent 38rem),
+          #f5f7fb;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .site-header {
+        background: rgb(255 255 255 / 92%);
+        backdrop-filter: blur(14px);
+      }
+
+      .brand-row {
+        min-height: 3.75rem;
+      }
+
+      .brand-logo {
+        display: block;
+        width: clamp(7rem, 28vw, 8rem);
+        height: auto;
+        object-fit: contain;
+      }
+
+      .app-main {
+        max-width: 46rem;
+        padding-top: clamp(1.75rem, 7vw, 3.5rem);
+      }
+
+      .app-intro {
+        margin-bottom: 1.5rem;
+      }
+
+      .app-title {
+        color: #172554;
+        font-size: clamp(1.6rem, 6vw, 2.15rem);
+        font-weight: 750;
+        letter-spacing: -0.045em;
+        line-height: 1.15;
+      }
+
+      .app-description {
+        margin-top: 0.6rem;
+        color: #64748b;
+        font-size: 0.95rem;
+        line-height: 1.55;
+      }
+
+      .search-panel {
+        border-color: #e2e8f0;
+        border-radius: 1.25rem;
+        padding: clamp(1rem, 4vw, 1.5rem);
+        box-shadow:
+          0 18px 45px -30px rgb(15 23 42 / 25%),
+          0 2px 6px rgb(15 23 42 / 3%);
+      }
+
+      .camera-button {
+        min-height: 3.5rem;
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        box-shadow: 0 8px 18px -10px rgb(37 99 235 / 75%);
+      }
+
+      .camera-button:hover {
+        box-shadow: 0 12px 22px -10px rgb(37 99 235 / 70%);
+        transform: translateY(-1px);
+      }
+
+      .camera-button:active {
+        transform: translateY(0);
+      }
+
+      .search-divider {
+        padding: 0.25rem 0;
+        color: #94a3b8;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+      }
+
+      .search-input {
+        min-width: 0;
+        background: #fff;
+        transition:
+          border-color 150ms ease,
+          box-shadow 150ms ease;
+      }
+
+      .search-input::placeholder {
+        color: #94a3b8;
+      }
+
+      .search-input:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 4px rgb(59 130 246 / 13%);
+      }
+
+      .search-button {
+        flex-shrink: 0;
+        background: #172554;
+      }
+
+      .search-button:hover {
+        background: #1e3a8a;
+      }
+
+      .status-loading {
+        color: #475569;
+      }
+
+      .error-box {
+        border-radius: 0.9rem;
+      }
+
+      .search-info {
+        margin-top: 1.75rem;
+        gap: 0.75rem;
+      }
+
+      .product-grid {
+        display: grid;
+        gap: 0.9rem;
+      }
+
+      .product-card {
+        min-width: 0;
+        border-color: #e2e8f0;
+        border-radius: 1.1rem;
+        padding: 0.85rem;
+        box-shadow: 0 8px 24px -20px rgb(15 23 42 / 35%);
+        transition:
+          border-color 160ms ease,
+          box-shadow 160ms ease,
+          transform 160ms ease;
+      }
+
+      .product-card:hover {
+        border-color: #bfdbfe;
+        box-shadow: 0 16px 30px -22px rgb(15 23 42 / 35%);
+        transform: translateY(-1px);
+      }
+
+      .product-image {
+        width: 5.5rem;
+        height: 6.25rem;
+        background: #f1f5f9;
+      }
+
+      .product-image.image-unavailable {
+        object-fit: contain;
+        padding: 1.5rem;
+      }
+
+      .product-title {
+        color: #1e293b;
+        font-size: 0.95rem;
+        font-weight: 700;
+        transition: color 150ms ease;
+      }
+
+      .product-title:hover {
+        color: #2563eb;
+      }
+
+      .product-title-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.4rem;
+      }
+
+      .open-product-link {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        margin-top: -0.1rem;
+        border-radius: 0.4rem;
+        color: #64748b;
+        transition:
+          background-color 150ms ease,
+          color 150ms ease;
+      }
+
+      .open-product-link:hover {
+        background: #eff6ff;
+        color: #2563eb;
+      }
+
+      .open-product-link svg {
+        width: 1rem;
+        height: 1rem;
+      }
+
+      .size-badge {
+        border-radius: 0.65rem;
+      }
+
+      .size-label {
+        text-transform: uppercase;
+      }
+
+      @media (min-width: 640px) {
+        .product-grid {
+          gap: 1rem;
+        }
+
+        .product-card {
+          padding: 1rem;
+        }
+
+        .product-image {
+          width: 6rem;
+          height: 6.75rem;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
   </head>
   <body class="bg-slate-50 text-slate-800 min-h-screen pb-12">
     <!-- Header -->
     <header
-      class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm"
+      class="site-header bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm"
     >
-      <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div
+        class="brand-row max-w-xl mx-auto px-4 py-3 flex items-center justify-between"
+      >
         <div class="flex items-center gap-2">
-          <span class="font-bold text-lg text-blue-600">Gorakis.gr</span>
+          <img class="brand-logo" src="/logo.png" alt="Gorakis.gr" />
           <span
             class="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-medium"
-            >Stock App</span
+            >App</span
           >
         </div>
       </div>
     </header>
 
-    <main class="max-w-xl mx-auto px-4 pt-6">
+    <main class="app-main max-w-xl mx-auto px-4 pt-6">
+      <section class="app-intro">
+        <h1 class="app-title">Έλεγχος διαθεσιμότητας</h1>
+        <p class="app-description">
+          Σκανάρετε την ετικέτα ή αναζητήστε με κωδικό για να δείτε άμεσα τα
+          διαθέσιμα μεγέθη.
+        </p>
+      </section>
       <!-- Search Box -->
       <div
-        class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-4"
+        class="search-panel bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-4"
       >
         <!-- 1. Camera Scan Button -->
         <div>
           <label
             for="cameraInput"
-            class="w-full flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold py-3.5 px-4 rounded-xl cursor-pointer transition shadow-sm"
+            class="camera-button w-full flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold py-3.5 px-4 rounded-xl cursor-pointer transition shadow-sm"
           >
             <svg
               xmlns="http://w3.org"
@@ -66,7 +318,7 @@
           />
         </div>
 
-        <div class="relative flex py-1 items-center">
+        <div class="search-divider relative flex py-1 items-center">
           <div class="flex-grow border-t border-slate-200"></div>
           <span class="flex-shrink mx-3 text-xs text-slate-400 uppercase"
             >ή αναζήτηση με κωδικό</span
@@ -80,11 +332,11 @@
             id="textQuery"
             type="text"
             placeholder="π.χ. 01811-015 ή 1811..."
-            class="flex-1 border border-slate-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="search-input flex-1 border border-slate-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button
             id="searchBtn"
-            class="bg-slate-800 hover:bg-slate-900 text-white font-medium px-5 py-3 rounded-xl transition"
+            class="search-button bg-slate-800 hover:bg-slate-900 text-white font-medium px-5 py-3 rounded-xl transition"
           >
             Αναζήτηση
           </button>
@@ -92,7 +344,7 @@
       </div>
 
       <!-- Loading State -->
-      <div id="loading" class="hidden text-center py-10">
+      <div id="loading" class="status-loading hidden text-center py-10">
         <div
           class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-600 border-t-transparent"
         ></div>
@@ -104,13 +356,13 @@
       <!-- Error Message -->
       <div
         id="errorBox"
-        class="hidden mt-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm"
+        class="error-box hidden mt-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm"
       ></div>
 
       <!-- Search Term Info -->
       <div
         id="searchInfo"
-        class="hidden mt-5 flex items-center justify-between text-sm text-slate-600"
+        class="search-info hidden mt-5 flex items-center justify-between text-sm text-slate-600"
       >
         <span
           >Αποτελέσματα για:
@@ -123,7 +375,7 @@
       </div>
 
       <!-- Results List -->
-      <div id="resultsContainer" class="mt-4 space-y-4"></div>
+      <div id="resultsContainer" class="product-grid mt-4 space-y-4"></div>
     </main>
 
     <script>
@@ -141,6 +393,9 @@
       const detectedTerm = document.getElementById("detectedTerm");
       const resultsCount = document.getElementById("resultsCount");
       const resultsContainer = document.getElementById("resultsContainer");
+      const fallbackProductImage = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#e2e8f0"/><path d="M17 44l10-11 7 7 6-6 7 10H17z" fill="#94a3b8"/><circle cx="25" cy="23" r="4" fill="#94a3b8"/></svg>',
+      )}`;
 
       function compressImage(file) {
         return new Promise((resolve) => {
@@ -226,11 +481,15 @@
       function renderProducts(products) {
         resultsContainer.innerHTML = products
           .map((p) => {
+            const availableSizes = [...p.available_sizes].reverse();
             const hasSale =
               p.sale_price &&
               parseFloat(p.sale_price) > 0 &&
               parseFloat(p.sale_price) < parseFloat(p.regular_price);
-            const priceHtml = hasSale
+            const isSoldOut = p.is_variable && p.available_sizes.length === 0;
+            const priceHtml = isSoldOut
+              ? ""
+              : hasSale
               ? `<div class="flex items-baseline gap-2 mt-1">
                <span class="text-lg font-bold text-red-600">${p.sale_price} €</span>
                <span class="text-sm text-slate-400 line-through">${p.regular_price} €</span>
@@ -238,13 +497,13 @@
               : `<div class="mt-1 text-lg font-bold text-slate-900">${p.price || p.regular_price} €</div>`;
 
             const sizesHtml =
-              p.available_sizes.length > 0
+              availableSizes.length > 0
                 ? `<div class="mt-3 flex flex-wrap gap-2">
-               ${p.available_sizes
+               ${availableSizes
                  .map(
                    (s) => `
-                 <span class="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-2.5 py-1.5 rounded-lg">
-                   <span>${s.size}</span>
+                 <span class="size-badge inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-2.5 py-1.5 rounded-lg">
+                   <span class="size-label">${s.size}</span>
                    <span class="bg-emerald-600 text-white px-1.5 py-0.5 rounded text-[11px]">${s.quantity} τεμ.</span>
                  </span>
                `,
@@ -258,27 +517,38 @@
              </div>`;
 
             return `
-          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex gap-4">
-            <img src="${p.image}" alt="${p.name}" class="w-24 h-24 object-cover rounded-xl border border-slate-100 flex-shrink-0" />
-            <div class="flex-1 min-w-0">
-              <a href="${p.permalink}" target="_blank" rel="noopener noreferrer" class="font-semibold text-slate-900 hover:text-blue-600 leading-snug block">
-                ${p.name}
-              </a>
-              ${priceHtml}
-              ${sizesHtml}
-              <div class="mt-3 pt-2 border-t border-slate-100">
-                <a href="${p.permalink}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800">
-                  <span>Δες το στο site</span>
-                  <svg xmlns="http://w3.org" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          <div class="product-card bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex gap-4">
+            <img src="${p.image || fallbackProductImage}" alt="${p.image ? p.name : "Η εικόνα δεν είναι διαθέσιμη"}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="product-image object-cover rounded-xl border border-slate-100 flex-shrink-0" />
+            <div class="product-content flex-1 min-w-0">
+              <div class="product-title-row">
+                <a href="${p.permalink}" class="product-title font-semibold text-slate-900 hover:text-blue-600 leading-snug block">
+                  ${p.name}
+                </a>
+                <a href="${p.permalink}" target="_blank" rel="noopener noreferrer" aria-label="Άνοιγμα σε νέα καρτέλα" title="Άνοιγμα σε νέα καρτέλα" class="open-product-link">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.5 6H19m0 0v5.5M19 6l-9 9M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5" />
                   </svg>
                 </a>
               </div>
+              ${priceHtml}
+              ${sizesHtml}
             </div>
           </div>
         `;
           })
           .join("");
+
+        resultsContainer.querySelectorAll(".product-image").forEach((image) => {
+          image.addEventListener(
+            "error",
+            () => {
+              image.classList.add("image-unavailable");
+              image.alt = "Η εικόνα δεν είναι διαθέσιμη";
+              image.src = fallbackProductImage;
+            },
+            { once: true },
+          );
+        });
       }
 
       searchBtn.addEventListener("click", () => {

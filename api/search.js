@@ -1,6 +1,54 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+const { GoogleGenerativeAI } = require("@google/generative-ai");
 
-export default async function handler(req, res) {
+async function parseWooCommerceResponse(response, endpoint) {
+  try {
+    return await response.json();
+  } catch {
+    throw new Error(
+      `Η απάντηση WooCommerce δεν είναι έγκυρη (${endpoint}, HTTP ${response.status}).`,
+    );
+  }
+}
+
+async function searchProducts(wcUrl, headers, searchTerm) {
+  const products = [];
+  let page = 1;
+  let totalPages;
+
+  do {
+    const response = await fetch(
+      `${wcUrl}/wp-json/wc/v3/products?search=${encodeURIComponent(searchTerm)}&status=publish&per_page=100&page=${page}`,
+      { headers },
+    );
+
+    if (!response.ok) {
+      throw new Error(`Η αναζήτηση WooCommerce απέτυχε (${response.status}).`);
+    }
+
+    const pageProducts = await parseWooCommerceResponse(
+      response,
+      "αναζήτηση προϊόντων",
+    );
+    if (!Array.isArray(pageProducts)) {
+      throw new Error("Μη έγκυρη απάντηση από το WooCommerce.");
+    }
+
+    products.push(...pageProducts);
+
+    const pageCount = Number(response.headers.get("X-WP-TotalPages"));
+    totalPages =
+      Number.isInteger(pageCount) && pageCount > 0
+        ? pageCount
+        : pageProducts.length === 100
+          ? page + 1
+          : page;
+    page += 1;
+  } while (page <= totalPages);
+
+  return products;
+}
+
+module.exports = async function handler(req, res) {
   // CORS Headers
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -24,7 +72,7 @@ export default async function handler(req, res) {
 
       const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
       const model = genAI.getGenerativeModel({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash-lite",
         generationConfig: { responseMimeType: "application/json" },
       });
 
@@ -63,17 +111,27 @@ export default async function handler(req, res) {
     }
 
     // Βήμα 2: Αναζήτηση στο WooCommerce API
+    const requiredWooCommerceEnv = [
+      "WC_URL",
+      "WC_CONSUMER_KEY",
+      "WC_CONSUMER_SECRET",
+    ];
+    const missingWooCommerceEnv = requiredWooCommerceEnv.filter(
+      (name) => !process.env[name] || !process.env[name].trim(),
+    );
+    if (missingWooCommerceEnv.length > 0) {
+      return res.status(500).json({
+        error: `Λείπουν ρυθμίσεις WooCommerce: ${missingWooCommerceEnv.join(", ")}.`,
+      });
+    }
+
     const wcUrl = process.env.WC_URL.replace(/\/$/, "");
     const auth = Buffer.from(
       `${process.env.WC_CONSUMER_KEY}:${process.env.WC_CONSUMER_SECRET}`,
     ).toString("base64");
     const headers = { Authorization: `Basic ${auth}` };
 
-    let wcResponse = await fetch(
-      `${wcUrl}/wp-json/wc/v3/products?search=${encodeURIComponent(searchTerm)}&status=publish&per_page=10`,
-      { headers },
-    );
-    let products = await wcResponse.json();
+    let products = await searchProducts(wcUrl, headers, searchTerm);
 
     // Fallback: Αν δεν βρέθηκε το "01811-015", ψάξε μόνο το "01811" ή "1811"
     if (
@@ -81,11 +139,7 @@ export default async function handler(req, res) {
       searchTerm.includes("-")
     ) {
       const styleOnly = searchTerm.split("-")[0];
-      wcResponse = await fetch(
-        `${wcUrl}/wp-json/wc/v3/products?search=${encodeURIComponent(styleOnly)}&status=publish&per_page=10`,
-        { headers },
-      );
-      products = await wcResponse.json();
+      products = await searchProducts(wcUrl, headers, styleOnly);
     }
 
     if (!Array.isArray(products) || products.length === 0) {
@@ -102,7 +156,15 @@ export default async function handler(req, res) {
             `${wcUrl}/wp-json/wc/v3/products/${product.id}/variations?per_page=100`,
             { headers },
           );
-          const variations = await varRes.json();
+          if (!varRes.ok) {
+            throw new Error(
+              `Η ανάκτηση παραλλαγών απέτυχε (HTTP ${varRes.status}).`,
+            );
+          }
+          const variations = await parseWooCommerceResponse(
+            varRes,
+            "παραλλαγές προϊόντος",
+          );
 
           if (Array.isArray(variations)) {
             available_sizes = variations
@@ -124,10 +186,11 @@ export default async function handler(req, res) {
           image:
             product.images && product.images[0]
               ? product.images[0].src
-              : "https://placeholder.com",
+              : null,
           price: product.price,
           regular_price: product.regular_price,
           sale_price: product.sale_price,
+          is_variable: product.type === "variable",
           available_sizes,
         };
       }),
@@ -136,10 +199,15 @@ export default async function handler(req, res) {
     return res.status(200).json({ searchTerm, products: formattedProducts });
   } catch (error) {
     console.error("API Error:", error);
+    const isWooCommerceError =
+      error instanceof Error &&
+      error.message.startsWith("Η αναζήτηση WooCommerce απέτυχε");
     return res
-      .status(500)
+      .status(isWooCommerceError ? 502 : 500)
       .json({
-        error: "Παρουσιάστηκε σφάλμα κατά την αναζήτηση. Δοκιμάστε ξανά.",
+        error: isWooCommerceError
+          ? error.message
+          : "Παρουσιάστηκε σφάλμα κατά την αναζήτηση. Δοκιμάστε ξανά.",
       });
   }
 }
