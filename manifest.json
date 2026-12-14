@@ -1,6 +1,6 @@
 {
-  "name": "Gorakis Stock Checker",
-  "short_name": "Gorakis Stock",
+  "name": "Gorakis.gr App",
+  "short_name": "Gorakis.gr",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8fafc",
