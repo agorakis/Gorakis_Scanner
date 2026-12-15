@@ -150,6 +150,9 @@ module.exports = async function handler(req, res) {
     const formattedProducts = await Promise.all(
       products.map(async (product) => {
         let available_sizes = [];
+        let price = product.price;
+        let regular_price = product.regular_price;
+        let sale_price = product.sale_price;
 
         if (product.type === "variable") {
           const varRes = await fetch(
@@ -167,8 +170,10 @@ module.exports = async function handler(req, res) {
           );
 
           if (Array.isArray(variations)) {
-            available_sizes = variations
-              .filter((v) => v.stock_quantity !== null && v.stock_quantity > 0)
+            const stockedVariations = variations.filter(
+              (v) => v.stock_quantity !== null && v.stock_quantity > 0,
+            );
+            available_sizes = stockedVariations
               .map((v) => ({
                 size:
                   v.attributes && v.attributes[0]
@@ -176,6 +181,22 @@ module.exports = async function handler(req, res) {
                     : "Μέγεθος",
                 quantity: v.stock_quantity,
               }));
+
+            const pricedVariation =
+              stockedVariations.find(
+                (v) =>
+                  v.sale_price &&
+                  parseFloat(v.sale_price) > 0 &&
+                  v.regular_price &&
+                  parseFloat(v.regular_price) > parseFloat(v.sale_price),
+              ) || stockedVariations[0];
+
+            if (pricedVariation) {
+              price = pricedVariation.price || price;
+              regular_price =
+                pricedVariation.regular_price || regular_price;
+              sale_price = pricedVariation.sale_price || "";
+            }
           }
         }
 
@@ -187,9 +208,9 @@ module.exports = async function handler(req, res) {
             product.images && product.images[0]
               ? product.images[0].src
               : null,
-          price: product.price,
-          regular_price: product.regular_price,
-          sale_price: product.sale_price,
+          price,
+          regular_price,
+          sale_price,
           is_variable: product.type === "variable",
           available_sizes,
         };

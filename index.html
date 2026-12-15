@@ -165,10 +165,38 @@
         transform: translateY(-1px);
       }
 
-      .product-image {
+      .product-image-wrap {
+        position: relative;
+        flex: 0 0 auto;
         width: 5.5rem;
         height: 6.25rem;
+      }
+
+      .product-image {
+        width: 100%;
+        height: 100%;
         background: #f1f5f9;
+      }
+
+      .sale-badge {
+        position: absolute;
+        top: 0.4rem;
+        right: -10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.3rem;
+        min-height: 1.25rem;
+        padding: 3px 4px;
+        border-radius: 5px;
+        background: #dc3545;
+        color: #fff;
+        font-size: 0.62rem;
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: 0.01em;
+        box-shadow: 0 1px 4px rgb(15 23 42 / 18%);
+        white-space: nowrap;
       }
 
       .product-image.image-unavailable {
@@ -235,7 +263,7 @@
           padding: 1rem;
         }
 
-        .product-image {
+        .product-image-wrap {
           width: 6rem;
           height: 6.75rem;
         }
@@ -484,15 +512,24 @@
             const availableSizes = [...p.available_sizes].reverse();
             const regularPrice = p.regular_price || "";
             const hasSale = p.sale_price && parseFloat(p.sale_price) > 0;
+            const salePercentage =
+              hasSale &&
+              parseFloat(regularPrice) > parseFloat(p.sale_price)
+                ? Math.round(
+                    ((parseFloat(regularPrice) - parseFloat(p.sale_price)) /
+                      parseFloat(regularPrice)) *
+                      100,
+                  )
+                : 0;
             const isSoldOut = p.is_variable && p.available_sizes.length === 0;
             const priceHtml = isSoldOut
               ? ""
               : hasSale
               ? `<div class="flex items-baseline gap-2 mt-1">
-               <span class="text-lg font-bold text-red-600">${p.sale_price} €</span>
-               ${regularPrice ? `<span class="text-sm text-slate-400 line-through">${regularPrice} €</span>` : ""}
+               ${regularPrice ? `<span class="text-sm text-slate-400 line-through">${regularPrice}€</span>` : ""}
+               <span class="text-lg font-semibold text-slate-900">${p.sale_price}€</span>
              </div>`
-              : `<div class="mt-1 text-lg font-bold text-slate-900">${p.price || regularPrice} €</div>`;
+              : `<div class="mt-1 text-lg font-bold text-slate-900">${p.price || regularPrice}€</div>`;
 
             const sizesHtml =
               availableSizes.length > 0
@@ -516,7 +553,10 @@
 
             return `
           <div class="product-card bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex gap-4">
-            <img src="${p.image || fallbackProductImage}" alt="${p.image ? p.name : "Η εικόνα δεν είναι διαθέσιμη"}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="product-image object-cover rounded-xl border border-slate-100 flex-shrink-0" />
+            <div class="product-image-wrap">
+              <img src="${p.image || fallbackProductImage}" alt="${p.image ? p.name : "Η εικόνα δεν είναι διαθέσιμη"}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="product-image object-cover rounded-xl border border-slate-100" />
+              ${salePercentage > 0 ? `<span class="sale-badge">-${salePercentage}%</span>` : ""}
+            </div>
             <div class="product-content flex-1 min-w-0">
               <div class="product-title-row">
                 <a href="${p.permalink}" class="product-title font-semibold text-slate-900 hover:text-blue-600 leading-snug block">
