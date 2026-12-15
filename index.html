@@ -482,19 +482,17 @@
         resultsContainer.innerHTML = products
           .map((p) => {
             const availableSizes = [...p.available_sizes].reverse();
-            const hasSale =
-              p.sale_price &&
-              parseFloat(p.sale_price) > 0 &&
-              parseFloat(p.sale_price) < parseFloat(p.regular_price);
+            const regularPrice = p.regular_price || "";
+            const hasSale = p.sale_price && parseFloat(p.sale_price) > 0;
             const isSoldOut = p.is_variable && p.available_sizes.length === 0;
             const priceHtml = isSoldOut
               ? ""
               : hasSale
               ? `<div class="flex items-baseline gap-2 mt-1">
                <span class="text-lg font-bold text-red-600">${p.sale_price} €</span>
-               <span class="text-sm text-slate-400 line-through">${p.regular_price} €</span>
+               ${regularPrice ? `<span class="text-sm text-slate-400 line-through">${regularPrice} €</span>` : ""}
              </div>`
-              : `<div class="mt-1 text-lg font-bold text-slate-900">${p.price || p.regular_price} €</div>`;
+              : `<div class="mt-1 text-lg font-bold text-slate-900">${p.price || regularPrice} €</div>`;
 
             const sizesHtml =
               availableSizes.length > 0
